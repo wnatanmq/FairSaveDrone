@@ -8,7 +8,10 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-/// <summary>A bot that knows the plan flies the real building, most urgent victim first.</summary>
+/// <summary>
+/// A bot that knows the plan flies the real building, most urgent victim first, while
+/// aftershocks far more frequent than in the game keep changing it.
+/// </summary>
 public class BuildingTests
 {
     const float Cruise = 1.2f;
@@ -33,6 +36,8 @@ public class BuildingTests
         controller = Object.FindFirstObjectByType<RescueMissionController>();
         drone.GetComponent<DronePlayerInput>().enabled = false;
         yield return new WaitForFixedUpdate();
+        controller.Building.Aftershocks.Configure(new AftershockSpec
+            { firstMin = 3f, firstMax = 5f, intervalMin = 4f, intervalMax = 6f, warning = 1f, fade = 1f });
         Time.timeScale = 6f; // Same physics step, just more of them per frame.
 
         var plan = controller.Building.Plan;
@@ -57,33 +62,44 @@ public class BuildingTests
         yield return Hold(new DroneCommand { Up = -1f }, 1.5f);
         Assert.AreEqual(RescuePhase.Completed, controller.Mission.Phase);
         Assert.IsFalse(controller.Mission.DroneLost);
-        Debug.Log($"BOT seed {seed}: {controller.Mission.Elapsed:0} s, battery {drone.Condition.Battery:0}%, damage {drone.Condition.AverageDamage:0.00}");
+        Debug.Log($"BOT seed {seed}: {controller.Mission.Elapsed:0} s, battery {drone.Condition.Battery:0}%, damage {drone.Condition.AverageDamage:0.00}, passages {plan.Passages.Count}");
     }
 
     IEnumerator Follow(BuildingPlan plan, int from, int to)
     {
         int room = from;
-        foreach (var passage in plan.FindPath(from, to))
+        for (int guard = 0; room != to; guard++)
         {
+            Assert.Less(guard, 60, "The bot is going in circles.");
+            // Planned again at every room, because an aftershock may have changed the way.
+            var passage = plan.FindPath(room, to)[0];
             int next = passage.Other(room);
             Vector3 a = BuildingBuilder.RoomCenter(room), b = BuildingBuilder.RoomCenter(next);
-            if (BuildingPlan.FloorOf(room) == BuildingPlan.FloorOf(next))
+            Vector3 middle = BuildingBuilder.PassagePosition(passage);
+            bool Collapsed() => !plan.TryGetPassage(passage.A, passage.B, out _)
+                && Vector3.Distance(drone.transform.position, middle) > 0.9f
+                && Vector3.Distance(drone.transform.position, a) < Vector3.Distance(drone.transform.position, b);
+
+            if (a.y == b.y)
             {
                 Vector2 heights = BuildingBuilder.OpeningHeights(passage.Kind);
                 Vector3 up = Vector3.up * Mathf.Min((heights.x + heights.y) / 2f, Mathf.Max(heights.x + 0.5f, Cruise));
                 yield return FlyTo(a + up);
-                yield return FlyTo(b + up);
+                if (!Collapsed()) yield return FlyTo(b + up, Collapsed);
             }
-            yield return FlyTo(b + Vector3.up * Cruise);
-            room = next;
+            else if (!Collapsed()) yield return FlyTo(b + Vector3.up * Cruise, Collapsed);
+
+            if (!Collapsed()) room = next;
+            yield return FlyTo(BuildingBuilder.RoomCenter(room) + Vector3.up * Cruise);
         }
     }
 
     // Yaw is 0 while travelling, so stick axes match world axes.
-    IEnumerator FlyTo(Vector3 target)
+    IEnumerator FlyTo(Vector3 target, System.Func<bool> abort = null)
     {
         for (float t = 0f; t < 8f; t += Time.fixedDeltaTime)
         {
+            if (abort != null && abort()) yield break;
             Vector3 to = target - drone.transform.position;
             if (to.magnitude < 0.12f) break;
             Vector3 stick = Vector3.ClampMagnitude(to * 1.5f, 1f);

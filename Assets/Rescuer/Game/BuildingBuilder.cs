@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Rescuer.Core;
 using UnityEngine;
@@ -15,7 +16,7 @@ namespace Rescuer.Game
     {
         public const float Cell = 4f, FloorHeight = 3f;
         const float Slab = 0.2f, Wall = 0.15f, Clear = FloorHeight - Slab;
-        const float OpeningWidth = 1f, HoleSize = 1.3f;
+        const float OpeningWidth = 1f, HoleSize = 1.3f, RoomLight = 1.6f;
 
         /// <summary>Seed for the next time the scene loads; null uses the one set in the inspector.</summary>
         public static int? NextSeed;
@@ -32,9 +33,14 @@ namespace Rescuer.Game
             Glass = new Color(0.20f, 0.28f, 0.33f), Frame = new Color(0.90f, 0.50f, 0.18f);
 
         readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
+        readonly Dictionary<(int, int), GameObject> innerWalls = new Dictionary<(int, int), GameObject>();
+        readonly GameObject[] floors = new GameObject[BuildingPlan.RoomCount];
+        readonly List<Light> lights = new List<Light>();
         System.Random random;
 
         public BuildingPlan Plan { get; private set; }
+        /// <summary>Null when this building does not shake.</summary>
+        public Aftershocks Aftershocks { get; private set; }
 
         /// <summary>Middle of the room's floor.</summary>
         public static Vector3 RoomCenter(int room) => new Vector3(
@@ -45,6 +51,91 @@ namespace Rescuer.Game
         /// <summary>Bottom and top of an opening, measured from the floor.</summary>
         public static Vector2 OpeningHeights(PassageKind kind) =>
             kind == PassageKind.Low ? new Vector2(0f, 0.85f) : kind == PassageKind.High ? new Vector2(1.4f, 2.4f) : new Vector2(0f, 2.1f);
+
+        /// <summary>Middle of the opening between two rooms.</summary>
+        public static Vector3 PassagePosition(Passage passage)
+        {
+            Vector3 a = RoomCenter(passage.A), b = RoomCenter(passage.B);
+            if (a.y != b.y) return b; // The hole is in the floor of the upper room.
+            Vector2 heights = OpeningHeights(passage.Kind);
+            return (a + b) / 2f + Vector3.up * (heights.x + heights.y) / 2f;
+        }
+
+        public static bool IsInside(Vector3 point) =>
+            Mathf.Abs(point.x) < 1.5f * Cell && point.z > 0f && point.z < BuildingPlan.Rows * Cell && point.y < BuildingPlan.Floors * FloorHeight;
+
+        /// <summary>Rebuilds what an aftershock changed. The plan must already contain the change.</summary>
+        public void Apply(LayoutChange change)
+        {
+            foreach (var p in change.Opened)
+            {
+                if (p.Kind == PassageKind.Hole)
+                {
+                    Destroy(floors[p.B]);
+                    BuildFloor(p.B);
+                    continue;
+                }
+                Destroy(innerWalls[(p.A, p.B)]);
+                Vector3 a = RoomCenter(p.A), b = RoomCenter(p.B);
+                InnerWall(p.A, p.B, (a + b) / 2f, a.x == b.x);
+            }
+            foreach (var p in change.Closed) Block(p);
+        }
+
+        /// <summary>Dims every room light, 0 to 1.</summary>
+        public void SetLightLevel(float level)
+        {
+            foreach (var light in lights) light.intensity = RoomLight * level;
+        }
+
+        void Block(Passage passage)
+        {
+            Vector3 center = PassagePosition(passage), size;
+            if (passage.Kind == PassageKind.Hole)
+            {
+                center += Vector3.down * Slab / 2f;
+                size = new Vector3(HoleSize, Slab, HoleSize);
+            }
+            else
+            {
+                Vector2 heights = OpeningHeights(passage.Kind);
+                bool alongX = RoomCenter(passage.A).x == RoomCenter(passage.B).x;
+                float height = heights.y - heights.x;
+                size = alongX ? new Vector3(OpeningWidth, height, 0.3f) : new Vector3(0.3f, height, OpeningWidth);
+            }
+
+            var pile = new GameObject("Collapse").transform;
+            pile.SetParent(transform, false);
+            pile.position = center;
+            // One plain block seals the way; the chunks around it are only looks.
+            Box("Seal", -size / 2f, size / 2f, Concrete, pile);
+            for (int i = 0; i < 24; i++)
+            {
+                // Two layers of 3 x 4 cells with some disorder, so the pile covers the whole opening.
+                float across = (i % 3 - 1) / 3f, along = (i / 3 % 4 - 1.5f) / 4f, side = i < 12 ? -0.4f : 0.4f;
+                Vector3 cell = passage.Kind == PassageKind.Hole ? new Vector3(across, side, along)
+                    : size.x > size.z ? new Vector3(across, along, side) : new Vector3(side, along, across);
+                Vector3 at = Vector3.Scale(cell, size) + new Vector3(Jitter(), Jitter(), Jitter());
+                Vector3 half = new Vector3(0.12f, 0.12f, 0.12f) + new Vector3(Jitter(), Jitter(), Jitter());
+                var chunk = Box("Chunk", at - half, at + half, i % 3 == 0 ? Plaster : Concrete, pile);
+                chunk.transform.localRotation = Quaternion.Euler(random.Next(360), random.Next(360), 0f);
+                Destroy(chunk.GetComponent<Collider>());
+            }
+            StartCoroutine(Drop(pile, passage.Kind == PassageKind.Hole ? 0.6f : 1.5f));
+        }
+
+        float Jitter() => ((float)random.NextDouble() - 0.5f) * 0.12f;
+
+        static IEnumerator Drop(Transform pile, float height)
+        {
+            Vector3 end = pile.position;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f)
+            {
+                pile.position = end + Vector3.up * (height * (1f - t * t));
+                yield return null;
+            }
+            pile.position = end;
+        }
 
         void Awake()
         {
@@ -63,6 +154,18 @@ namespace Rescuer.Game
                 new Vector3(1.5f * Cell + Wall, BuildingPlan.Floors * FloorHeight, BuildingPlan.Rows * Cell + Wall), Concrete);
 
             mission.SetBuilding(this, BuildVictims());
+            Aftershocks = GetComponent<Aftershocks>();
+        }
+
+        // Aftershocks change the building, so starting over means building it again.
+        void OnEnable() => mission.Drone.Respawned += ReloadSame;
+        void OnDisable() => mission.Drone.Respawned -= ReloadSame;
+        void ReloadSame() => Load(seed);
+
+        void Load(int newSeed)
+        {
+            NextSeed = newSeed;
+            SceneManager.LoadScene(gameObject.scene.name);
         }
 
         void Update()
@@ -70,8 +173,7 @@ namespace Rescuer.Game
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             if ((keyboard == null || !keyboard.nKey.wasPressedThisFrame) && (pad == null || !pad.selectButton.wasPressedThisFrame)) return;
-            NextSeed = seed + 1;
-            SceneManager.LoadScene(gameObject.scene.name);
+            Load(seed + 1);
         }
 
         void OnDestroy()
@@ -86,19 +188,20 @@ namespace Rescuer.Game
             Color color = RoomKit.FloorColor(Plan.Rooms[room]);
             const float h = Cell / 2f, k = HoleSize / 2f;
             Vector3 low = c + Vector3.down * Slab;
+            var group = floors[room] = Group("Floor");
 
             bool open = floor > 0 && Plan.TryGetPassage(room - BuildingPlan.RoomsPerFloor, room, out _);
             if (!open)
             {
-                Box("Floor", low + new Vector3(-h, 0, -h), c + new Vector3(h, 0, h), color);
+                Box("Slab", low + new Vector3(-h, 0, -h), c + new Vector3(h, 0, h), color, group.transform);
                 return;
             }
             if (Plan.Rooms[room] == RoomType.Stairwell) return;
 
-            Box("Floor", low + new Vector3(-h, 0, -h), c + new Vector3(h, 0, -k), color);
-            Box("Floor", low + new Vector3(-h, 0, k), c + new Vector3(h, 0, h), color);
-            Box("Floor", low + new Vector3(-h, 0, -k), c + new Vector3(-k, 0, k), color);
-            Box("Floor", low + new Vector3(k, 0, -k), c + new Vector3(h, 0, k), color);
+            Box("Slab", low + new Vector3(-h, 0, -h), c + new Vector3(h, 0, -k), color, group.transform);
+            Box("Slab", low + new Vector3(-h, 0, k), c + new Vector3(h, 0, h), color, group.transform);
+            Box("Slab", low + new Vector3(-h, 0, -k), c + new Vector3(-k, 0, k), color, group.transform);
+            Box("Slab", low + new Vector3(k, 0, -k), c + new Vector3(h, 0, k), color, group.transform);
             Rubble(c + Vector3.down * FloorHeight, 0.5f);
         }
 
@@ -124,11 +227,11 @@ namespace Rescuer.Game
         {
             if (!Plan.TryGetPassage(a, b, out Passage passage))
             {
-                WallWithOpening(center, alongX, 0f, 0f, 0f, false);
+                innerWalls[(a, b)] = WallWithOpening(center, alongX, 0f, 0f, 0f, false);
                 return;
             }
             Vector2 heights = OpeningHeights(passage.Kind);
-            WallWithOpening(center, alongX, OpeningWidth, heights.x, heights.y, passage.Kind == PassageKind.Door);
+            innerWalls[(a, b)] = WallWithOpening(center, alongX, OpeningWidth, heights.x, heights.y, passage.Kind == PassageKind.Door);
             if (passage.Kind != PassageKind.Door) Rubble(center, 0.4f);
         }
 
@@ -148,32 +251,34 @@ namespace Rescuer.Game
         }
 
         /// <summary>A wall one cell long. A zero-width opening makes it solid.</summary>
-        void WallWithOpening(Vector3 center, bool alongX, float width, float bottom, float top, bool trim)
+        GameObject WallWithOpening(Vector3 center, bool alongX, float width, float bottom, float top, bool trim)
         {
             const float h = Cell / 2f;
+            var group = Group("Wall");
             void Piece(string name, float from, float to, float y0, float y1, float thickness, Color color)
             {
                 if (to - from < 0.001f || y1 - y0 < 0.001f) return;
                 float t = thickness / 2f;
                 Vector3 min = alongX ? new Vector3(from, y0, -t) : new Vector3(-t, y0, from);
                 Vector3 max = alongX ? new Vector3(to, y1, t) : new Vector3(t, y1, to);
-                Box(name, center + min, center + max, color);
+                Box(name, center + min, center + max, color, group.transform);
             }
 
             float w = width / 2f;
             if (w == 0f)
             {
                 Piece("Wall", -h, h, 0f, Clear, Wall, Plaster);
-                return;
+                return group;
             }
             Piece("Wall", -h, -w, 0f, Clear, Wall, Plaster);
             Piece("Wall", w, h, 0f, Clear, Wall, Plaster);
             Piece("Wall", -w, w, 0f, bottom, Wall, Plaster);
             Piece("Wall", -w, w, top, Clear, Wall, Plaster);
-            if (!trim) return;
+            if (!trim) return group;
             Piece("Trim", -w - 0.08f, -w, 0f, top + 0.08f, Wall + 0.04f, Frame);
             Piece("Trim", w, w + 0.08f, 0f, top + 0.08f, Wall + 0.04f, Frame);
             Piece("Trim", -w, w, top, top + 0.08f, Wall + 0.04f, Frame);
+            return group;
         }
 
         void BuildFurniture(int room)
@@ -192,9 +297,8 @@ namespace Rescuer.Game
                 float sx = -Side(corner, 0), sz = -Side(corner, 1);
                 foreach (var part in pieces[(corner + shift) % 4])
                 {
-                    var box = Box("Part", Vector3.Min(Flip(part.Min, sx, sz), Flip(part.Max, sx, sz)),
-                        Vector3.Max(Flip(part.Min, sx, sz), Flip(part.Max, sx, sz)), part.Color);
-                    box.transform.SetParent(pivot, false);
+                    Box("Part", Vector3.Min(Flip(part.Min, sx, sz), Flip(part.Max, sx, sz)),
+                        Vector3.Max(Flip(part.Min, sx, sz), Flip(part.Max, sx, sz)), part.Color, pivot);
                 }
                 // Turn around the middle of the piece, not the corner, so it stays in its area.
                 Vector3 middle = pivot.position + new Vector3(sx * 0.5f, 0f, sz * 0.4f);
@@ -225,8 +329,9 @@ namespace Rescuer.Game
             light.transform.position = RoomCenter(room) + Vector3.up * 2f;
             light.type = LightType.Point;
             light.range = 4.5f;
-            light.intensity = 1.6f;
+            light.intensity = RoomLight;
             light.color = new Color(1f, 0.93f, 0.8f);
+            lights.Add(light);
         }
 
         /// <summary>Loose bits without collision: they mark damage but never block the way.</summary>
@@ -258,11 +363,19 @@ namespace Rescuer.Game
 
         static Vector3 Flip(Vector3 v, float sx, float sz) => new Vector3(v.x * sx, v.y, v.z * sz);
 
-        GameObject Box(string name, Vector3 min, Vector3 max, Color color)
+        GameObject Group(string name)
+        {
+            var group = new GameObject(name);
+            group.transform.SetParent(transform, false);
+            return group;
+        }
+
+        /// <summary>A coloured box with collision, in the space of its parent (the building by default).</summary>
+        GameObject Box(string name, Vector3 min, Vector3 max, Color color, Transform parent = null)
         {
             var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = name;
-            box.transform.SetParent(transform, false);
+            box.transform.SetParent(parent != null ? parent : transform, false);
             box.transform.localPosition = (min + max) / 2f;
             box.transform.localScale = max - min;
             if (!materials.TryGetValue(color, out var material))

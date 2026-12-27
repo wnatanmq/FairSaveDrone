@@ -27,6 +27,12 @@ namespace Rescuer.Core
         public VictimPlacement(int room, int corner, Severity severity) { Room = room; Corner = corner; Severity = severity; }
     }
 
+    /// <summary>What an aftershock did to the ways through the building.</summary>
+    public class LayoutChange
+    {
+        public readonly List<Passage> Opened = new List<Passage>(), Closed = new List<Passage>();
+    }
+
     /// <summary>
     /// Layout of a damaged building. The same seed always gives the same plan.
     /// Every floor is a 3 x 2 grid: an open stairwell plus one room of each type, in shuffled places.
@@ -38,6 +44,9 @@ namespace Rescuer.Core
         public const int RoomCount = RoomsPerFloor * Floors;
         /// <summary>Position of the stairwell inside each floor; the street door opens into it.</summary>
         public const int StairCell = 1;
+
+        // Collapsed ways stay closed for the rest of the mission.
+        readonly HashSet<(int, int)> collapsed = new HashSet<(int, int)>();
 
         public int Seed { get; }
         public RoomType[] Rooms { get; } = new RoomType[RoomCount];
@@ -70,6 +79,58 @@ namespace Rescuer.Core
                 if ((p.A == a && p.B == b) || (p.A == b && p.B == a)) { passage = p; return true; }
             passage = default;
             return false;
+        }
+
+        /// <summary>
+        /// Opens some ways and closes others. Every room can still be reached afterwards.
+        /// </summary>
+        /// <param name="canTouch">Vetoes changes, for example next to the drone.</param>
+        public LayoutChange Shake(Random random, int open, int close, Func<Passage, bool> canTouch)
+        {
+            var change = new LayoutChange();
+            var intact = new List<(int a, int b)>();
+            for (int floor = 0; floor < Floors; floor++)
+            {
+                intact.AddRange(WallsOf(floor));
+                for (int cell = 0; floor > 0 && cell < RoomsPerFloor; cell++)
+                    if (cell != StairCell) intact.Add((Room(floor - 1, 0, 0) + cell, Room(floor, 0, 0) + cell));
+            }
+            intact.RemoveAll(w => collapsed.Contains(w) || TryGetPassage(w.a, w.b, out _));
+            var candidates = intact.ToArray();
+            Shuffle(candidates, random);
+            foreach (var (a, b) in candidates)
+            {
+                if (change.Opened.Count == open) break;
+                var kind = FloorOf(a) != FloorOf(b) ? PassageKind.Hole : random.NextDouble() < 0.5 ? PassageKind.Low : PassageKind.High;
+                var passage = new Passage(a, b, kind);
+                if (!canTouch(passage)) continue;
+                change.Opened.Add(passage);
+            }
+
+            var closable = Passages.FindAll(p => p.Kind != PassageKind.Shaft).ToArray();
+            Passages.AddRange(change.Opened);
+            Shuffle(closable, random);
+            foreach (var passage in closable)
+            {
+                if (change.Closed.Count == close) break;
+                if (!canTouch(passage)) continue;
+                Passages.Remove(passage);
+                if (!AllRoomsReachable())
+                {
+                    Passages.Add(passage);
+                    continue;
+                }
+                collapsed.Add((passage.A, passage.B));
+                change.Closed.Add(passage);
+            }
+            return change;
+        }
+
+        bool AllRoomsReachable()
+        {
+            for (int room = 0; room < RoomCount; room++)
+                if (FindPath(StairCell, room) == null) return false;
+            return true;
         }
 
         /// <summary>Shortest way between two rooms, or null when there is none.</summary>
@@ -115,7 +176,8 @@ namespace Rescuer.Core
             }
         }
 
-        void ConnectFloor(int floor, Random random)
+        /// <summary>Pairs of neighbouring rooms on a floor.</summary>
+        static List<(int a, int b)> WallsOf(int floor)
         {
             var walls = new List<(int a, int b)>();
             for (int row = 0; row < Rows; row++)
@@ -124,7 +186,12 @@ namespace Rescuer.Core
                     if (column + 1 < Columns) walls.Add((Room(floor, column, row), Room(floor, column + 1, row)));
                     if (row + 1 < Rows) walls.Add((Room(floor, column, row), Room(floor, column, row + 1)));
                 }
-            var order = walls.ToArray();
+            return walls;
+        }
+
+        void ConnectFloor(int floor, Random random)
+        {
+            var order = WallsOf(floor).ToArray();
             Shuffle(order, random);
 
             // Openings that join separate groups are always made, so no room can end up sealed.

@@ -18,7 +18,15 @@ public class DroneRoomTests
         yield return SceneManager.LoadSceneAsync("DroneRoom");
         drone = Object.FindFirstObjectByType<DroneController>();
         drone.GetComponent<DronePlayerInput>().enabled = false;
+        Time.timeScale = 4f; // Same physics step, just more of them per frame.
         yield return new WaitForFixedUpdate();
+    }
+
+    [UnityTearDown]
+    public IEnumerator TearDown()
+    {
+        Time.timeScale = 1f;
+        yield break;
     }
 
     IEnumerator Fly(DroneCommand command, float seconds)

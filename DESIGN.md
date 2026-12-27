@@ -120,12 +120,15 @@ Uma tarefa por vez. Só avançar depois que o Bill testar.
   - Localizar, confirmar e voltar à base
   - [Definido] A base é o ponto de manutenção: recarrega e conserta o drone pousado nela
   - [Proposta] A vítima bate em um cano e o som indica a direção; confirmar é manter a vítima na mira segurando um botão
-- [ ] **4. Prédio de 3 andares**, com 5 tipos de cômodo e 3 vítimas
+- [x] **4. Prédio de 3 andares**, com 5 tipos de cômodo e 3 vítimas
   - Quarto, sala, cozinha, banheiro e escritório; a planta muda com a seed
   - [Proposta] O painel mostra andar, estado e tempo de cada vítima; o cômodo precisa ser achado
   - [Proposta] Prazos: crítico 110 s, grave 180 s, estável 270 s. A base recarrega devagar (5% por segundo)
   - [Proposta] Se a bateria acaba, a missão termina, mas quem já foi marcado é salvo
 - [ ] **5. Réplicas** que mudam as rotas
+  - [Proposta] A primeira vem entre 40 e 55 s; as outras, a cada 45 a 65 s, com 3 s de aviso
+  - [Proposta] Cada uma abre até 2 passagens e fecha até 4; o som do desabamento indica onde
+  - Nenhum cômodo fica sem caminho, e nada desaba em cima do drone
 - [ ] **6. Decisão:** é divertido? Continuar, ajustar ou parar
 
 **Fora do protótipo:** árvore de habilidades, cidade completa, outros desastres, meta-progressão, mapa com compra de lugares e conta do usuário, arte final.

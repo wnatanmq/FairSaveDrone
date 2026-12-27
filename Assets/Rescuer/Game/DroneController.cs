@@ -29,6 +29,8 @@ namespace Rescuer.Game
 
         /// <summary>How hard a propeller is rubbing right now, 0 to 1.</summary>
         public float Scraping { get; private set; }
+        /// <summary>Extra camera shake in degrees, set by the environment.</summary>
+        public float ExternalShake { get; set; }
         /// <summary>Raised on a hit that cost something, with its speed in m/s.</summary>
         public event Action<float> Crashed;
         public event Action Respawned;
@@ -148,7 +150,7 @@ namespace Rescuer.Game
             roll = Mathf.Lerp(roll, targetRoll, 1f - Mathf.Exp(-10f * dt));
 
             float vibration = Condition.IsDown ? 0f : Mathf.Clamp01(Scraping * 0.6f + Condition.AverageDamage * 0.5f);
-            float shake = config.shake * (vibration + kick * 2f);
+            float shake = config.shake * (vibration + kick * 2f) + ExternalShake;
             float t = Time.time * 18f;
             gimbal.localRotation = Quaternion.Euler(
                 pitch + shake * (Mathf.PerlinNoise(t, 0f) - 0.5f),

@@ -12,11 +12,8 @@ namespace Rescuer.Game
 
         void Awake() => drone = GetComponent<DroneController>();
 
-        void OnDisable()
-        {
-            drone.Command = default;
-            Cursor.lockState = CursorLockMode.None;
-        }
+        // The cursor stays locked, so restarting the scene does not ask for another click.
+        void OnDisable() => drone.Command = default;
 
         void Update()
         {

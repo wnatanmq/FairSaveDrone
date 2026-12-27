@@ -32,7 +32,14 @@ namespace Rescuer.Game
             if (mission.Elapsed - mission.LastLossAt < 5f)
                 Text(new Rect(0, 114, width, 30), "O sinal de uma vítima se perdeu.", Good, Centered);
 
-            if (controller.Building != null) DrawVictims(mission);
+            if (controller.Building != null)
+            {
+                DrawVictims(mission);
+                var clock = controller.Building.Aftershocks != null ? controller.Building.Aftershocks.Clock : null;
+                if (clock != null && clock.Warning) Text(new Rect(0, 144, width, 40), "RÉPLICA!", Bad, Large);
+                else if (clock != null && clock.SinceStrike < 6f)
+                    Text(new Rect(0, 144, width, 30), "Passagens desabaram e outras se abriram", Warn, Centered);
+            }
             if (controller.VictimInView >= 0) DrawScan(width / 2f, mission.HoldProgress);
             if (controller.Base.DroneLanded) DrawBase(width, mission, searching);
         }

@@ -12,13 +12,7 @@ namespace Rescuer.Core
         {
             var data = new float[rate];
             var random = new Random(1);
-            var noise = new float[rate];
-            for (int i = 0; i < rate; i++) noise[i] = (float)random.NextDouble() * 2f - 1f;
-
-            // The second pass starts from the state the first one ended in, which closes the loop.
-            float low = 0f;
-            for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < rate; i++) data[i] = low += (noise[i] - low) * 0.12f;
+            LowNoise(data, random, 0.12f);
 
             foreach (int pitch in new[] { 148, 151, 155, 157 }) // Whole Hz fit exactly in one second.
                 for (int k = 1; k <= 8; k++)
@@ -73,6 +67,51 @@ namespace Rescuer.Core
                         + 0.4f * MathF.Sin(Tau * 1730f * t) * MathF.Exp(-t / 0.03f);
                 }
             return Normalize(data);
+        }
+
+        /// <summary>Ground rumble with cracking. Two seconds.</summary>
+        public static float[] RumbleLoop(int rate)
+        {
+            var data = new float[rate * 2];
+            var random = new Random(5);
+            LowNoise(data, random, 0.02f);
+            Normalize(data);
+            for (int i = 0; i < 26; i++)
+                Tick(data, random.Next(data.Length), rate, random, 0.25f * (float)random.NextDouble());
+            return Normalize(data);
+        }
+
+        /// <summary>Masonry coming down: a roar with heavy pieces landing in it.</summary>
+        public static float[] Collapse(int rate)
+        {
+            var data = new float[rate * 3 / 2];
+            var random = new Random(6);
+            LowNoise(data, random, 0.08f);
+            Normalize(data);
+            for (int i = 0; i < data.Length; i++) data[i] *= MathF.Exp(-(float)i / rate / 0.35f);
+            for (int k = 0; k < 14; k++)
+            {
+                float at = 0.8f * (float)(random.NextDouble() * random.NextDouble()), pitch = 60f + 70f * (float)random.NextDouble();
+                int start = (int)(at * rate);
+                for (int i = 0; i < rate / 4; i++)
+                {
+                    float t = (float)i / rate;
+                    data[start + i] += 0.6f * (1f - at) * MathF.Sin(Tau * pitch * t) * MathF.Exp(-t / 0.05f);
+                }
+                Tick(data, start, rate, random, 0.4f * (1f - at));
+            }
+            for (int i = 1; i <= 2000; i++) data[data.Length - i] *= i / 2000f;
+            return Normalize(data);
+        }
+
+        /// <summary>Low-passed noise. The second pass closes the loop.</summary>
+        static void LowNoise(float[] data, Random random, float smoothing)
+        {
+            var noise = new float[data.Length];
+            for (int i = 0; i < noise.Length; i++) noise[i] = (float)random.NextDouble() * 2f - 1f;
+            float low = 0f;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < data.Length; i++) data[i] = low += (noise[i] - low) * smoothing;
         }
 
         static void Tick(float[] data, int start, int rate, Random random, float volume)
