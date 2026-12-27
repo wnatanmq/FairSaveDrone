@@ -29,6 +29,7 @@ namespace Rescuer.Game
                 command.Right = Axis(keyboard.dKey.isPressed, keyboard.aKey.isPressed);
                 command.Forward = Axis(keyboard.wKey.isPressed, keyboard.sKey.isPressed);
                 command.Up = Axis(keyboard.spaceKey.isPressed, keyboard.leftShiftKey.isPressed);
+                command.Confirm = keyboard.fKey.isPressed;
                 respawn = keyboard.rKey.wasPressedThisFrame;
                 if (keyboard.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
             }
@@ -54,6 +55,7 @@ namespace Rescuer.Game
                 command.Right += move.x;
                 command.Forward += move.y;
                 command.Up += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();
+                command.Confirm |= pad.buttonWest.isPressed;
                 Vector2 look = pad.rightStick.ReadValue() * (drone.Config.stickLookSpeed * Time.deltaTime);
                 drone.Look(look.x, -look.y);
                 respawn |= pad.startButton.wasPressedThisFrame;

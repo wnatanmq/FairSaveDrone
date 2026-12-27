@@ -23,12 +23,15 @@ namespace Rescuer.Game
         public DroneConfig Config => config;
         public DroneCommand Command { get; set; }
         public DroneCondition Condition { get; private set; }
+        /// <summary>Where the camera is and what it looks at.</summary>
+        public Transform Eye => gimbal;
         public Vector3 Velocity => body.linearVelocity;
 
         /// <summary>How hard a propeller is rubbing right now, 0 to 1.</summary>
         public float Scraping { get; private set; }
         /// <summary>Raised on a hit that cost something, with its speed in m/s.</summary>
         public event Action<float> Crashed;
+        public event Action Respawned;
 
         void Awake()
         {
@@ -58,6 +61,7 @@ namespace Rescuer.Game
             body.position = transform.position = spawnPosition;
             yaw = spawnYaw;
             pitch = roll = kick = Scraping = scrapeIntensity = 0f;
+            Respawned?.Invoke();
         }
 
         void FixedUpdate()

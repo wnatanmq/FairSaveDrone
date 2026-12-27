@@ -32,6 +32,15 @@ namespace Rescuer.Core
         public float ruinedPull = 0.5f;
     }
 
+    [Serializable]
+    public class MaintenanceSpec
+    {
+        /// <summary>Battery % restored per second.</summary>
+        public float recharge = 20f;
+        /// <summary>Health restored per second on every rotor.</summary>
+        public float repair = 0.2f;
+    }
+
     /// <summary>
     /// Battery and the four rotors. Rotor order: front-left, front-right, back-left, back-right.
     /// Damage never kills the drone by itself; it makes it slower and pulls it to the weak side.
@@ -105,6 +114,15 @@ namespace Rescuer.Core
         {
             Drain(spec.scrapeDrain * intensity * dt);
             Damage(share * (spec.scrapeDamage * intensity * dt));
+        }
+
+        /// <summary>Recharges and repairs. Returns false when there is nothing left to do.</summary>
+        public bool Service(MaintenanceSpec spec, float dt)
+        {
+            bool needed = Battery < 99f || AverageDamage > 0f; // Hovering always drains a little.
+            Battery = MathF.Min(100f, Battery + spec.recharge * dt);
+            for (int i = 0; i < RotorCount; i++) rotors[i] = MathF.Min(1f, rotors[i] + spec.repair * dt);
+            return needed;
         }
 
         void Drain(float amount) => Battery = MathF.Max(0f, Battery - amount);

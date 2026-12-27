@@ -23,6 +23,8 @@ namespace Rescuer.Core
         public float Right;
         public float Up;
         public float Forward;
+        /// <summary>Held to confirm the victim in view.</summary>
+        public bool Confirm;
     }
 
     /// <summary>

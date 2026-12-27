@@ -58,6 +58,23 @@ namespace Rescuer.Core
             return Normalize(data);
         }
 
+        /// <summary>Someone banging on a pipe: three knocks, then a pause to listen. Three seconds.</summary>
+        public static float[] KnockLoop(int rate)
+        {
+            var data = new float[rate * 3];
+            var random = new Random(4);
+            foreach (float start in new[] { 0.1f, 0.5f, 0.9f })
+                for (int i = 0; i < rate / 3; i++)
+                {
+                    float t = (float)i / rate;
+                    float noise = (float)random.NextDouble() * 2f - 1f;
+                    data[(int)(start * rate) + i] += noise * MathF.Exp(-t / 0.003f)
+                        + 0.8f * MathF.Sin(Tau * 640f * t) * MathF.Exp(-t / 0.05f)
+                        + 0.4f * MathF.Sin(Tau * 1730f * t) * MathF.Exp(-t / 0.03f);
+                }
+            return Normalize(data);
+        }
+
         static void Tick(float[] data, int start, int rate, Random random, float volume)
         {
             float ring = 1800f + 1400f * (float)random.NextDouble();

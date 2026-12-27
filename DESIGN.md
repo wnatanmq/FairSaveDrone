@@ -116,7 +116,8 @@ Uma tarefa por vez. Só avançar depois que o Bill testar.
   - Som de hélice enroscando e visual de bodycam
 - [ ] **3. Uma vítima para encontrar**
   - Localizar, confirmar e voltar à base
-  - [Proposta] A base recarrega e conserta o drone (ponto de manutenção)
+  - [Definido] A base é o ponto de manutenção: recarrega e conserta o drone pousado nela
+  - [Proposta] A vítima bate em um cano e o som indica a direção; confirmar é manter a vítima na mira segurando um botão
 - [ ] **4. Prédio de 3 andares**, com 5 tipos de cômodo e 3 vítimas
 - [ ] **5. Réplicas** que mudam as rotas
 - [ ] **6. Decisão:** é divertido? Continuar, ajustar ou parar

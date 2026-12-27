@@ -57,7 +57,7 @@ public class DroneConditionTests
     [Test]
     public void SynthesisedSoundsAreAudibleAndLoopWithoutAJump()
     {
-        foreach (var loop in new[] { DroneSoundSynth.MotorLoop(44100), DroneSoundSynth.ScrapeLoop(44100), DroneSoundSynth.Crash(44100) })
+        foreach (var loop in new[] { DroneSoundSynth.MotorLoop(44100), DroneSoundSynth.ScrapeLoop(44100), DroneSoundSynth.Crash(44100), DroneSoundSynth.KnockLoop(44100) })
         {
             float peak = 0f, energy = 0f;
             foreach (float x in loop)
