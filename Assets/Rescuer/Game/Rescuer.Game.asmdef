@@ -1,0 +1,1 @@
+{ "name": "Rescuer.Game", "rootNamespace": "Rescuer.Game", "references": ["Rescuer.Core", "Unity.InputSystem"], "autoReferenced": true }
