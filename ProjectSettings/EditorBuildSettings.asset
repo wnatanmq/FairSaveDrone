@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Rescuer/Scenes/Building.unity
+    guid: 6d2355000f13de64daf4a86ad2d2db5e
+  - enabled: 1
     path: Assets/Rescuer/Scenes/DroneRoom.unity
     guid: c5aad076eab3af444a81c94cf5e11fe9
   - enabled: 1

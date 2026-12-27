@@ -116,7 +116,7 @@ public class DroneRoomTests
         yield return FlyTo(new Vector3(0f, 1.3f, 0.6f));
         drone.Look(40f, 5f);
         yield return Fly(new DroneCommand { Confirm = true }, 0.3f);
-        Assert.IsFalse(controller.VictimInView, "The fallen cabinet should hide the victim from the door.");
+        Assert.AreEqual(-1, controller.VictimInView, "The fallen cabinet should hide the victim from the door.");
         drone.Look(-40f, -5f);
 
         yield return FlyTo(new Vector3(0f, 1.3f, 3.5f));

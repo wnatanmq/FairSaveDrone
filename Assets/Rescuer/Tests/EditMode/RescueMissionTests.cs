@@ -6,37 +6,72 @@ public class RescueMissionTests
     readonly RescueMissionSpec spec = new RescueMissionSpec();
     RescueMission mission;
 
-    [SetUp] public void SetUp() => mission = new RescueMission(spec);
+    [SetUp] public void SetUp() => mission = new RescueMission(spec, 0f);
 
     [Test]
     public void LosingSightRestartsTheConfirmation()
     {
-        mission.Tick(true, true, false, spec.scanTime * 0.9f);
-        mission.Tick(false, true, false, 0.02f);
-        Assert.AreEqual(0f, mission.ScanProgress);
-        mission.Tick(true, true, false, spec.scanTime * 0.9f);
+        mission.Tick(0, true, false, false, spec.scanTime * 0.9f);
+        mission.Tick(-1, true, false, false, 0.02f);
+        Assert.AreEqual(0f, mission.HoldProgress);
+        mission.Tick(0, true, false, false, spec.scanTime * 0.9f);
         Assert.AreEqual(RescuePhase.Searching, mission.Phase);
     }
 
     [Test]
     public void SeeingWithoutConfirmingIsNotEnough()
     {
-        mission.Tick(true, false, true, 10f);
+        mission.Tick(0, false, true, false, 10f);
         Assert.AreEqual(RescuePhase.Searching, mission.Phase);
     }
 
     [Test]
     public void BaseOnlyCompletesAfterConfirmation()
     {
-        mission.Tick(false, false, true, 1f);
+        mission.Tick(-1, false, true, false, 1f);
         Assert.AreEqual(RescuePhase.Searching, mission.Phase);
-        mission.Tick(true, true, false, spec.scanTime);
+        mission.Tick(0, true, false, false, spec.scanTime);
         Assert.AreEqual(RescuePhase.Returning, mission.Phase);
-        mission.Tick(false, false, true, 1f);
+        mission.Tick(-1, false, true, false, 1f);
         Assert.AreEqual(RescuePhase.Completed, mission.Phase);
         float time = mission.Elapsed;
-        mission.Tick(false, false, true, 5f);
+        mission.Tick(-1, false, true, false, 5f);
         Assert.AreEqual(time, mission.Elapsed);
+    }
+
+    [Test]
+    public void VictimsAreLostOnTimeButMarkedOnesAreSafe()
+    {
+        mission = new RescueMission(spec, 10f, 20f);
+        mission.Tick(0, true, false, false, spec.scanTime);
+        mission.Tick(-1, false, false, false, 15f);
+        Assert.AreEqual(VictimStatus.Marked, mission.Status(0));
+        Assert.AreEqual(RescuePhase.Searching, mission.Phase);
+        mission.Tick(-1, false, false, false, 5f);
+        Assert.AreEqual(VictimStatus.Lost, mission.Status(1));
+        Assert.AreEqual(RescuePhase.Returning, mission.Phase);
+    }
+
+    [Test]
+    public void LandingToRechargeDoesNotEndTheMissionButHoldingConfirmDoes()
+    {
+        mission = new RescueMission(spec, 100f, 100f);
+        mission.Tick(-1, false, true, false, 10f);
+        Assert.AreEqual(RescuePhase.Searching, mission.Phase);
+        mission.Tick(-1, true, true, false, spec.scanTime);
+        Assert.AreEqual(RescuePhase.Completed, mission.Phase);
+        Assert.IsFalse(mission.DroneLost);
+    }
+
+    [Test]
+    public void LosingTheDroneEndsTheMissionAndKeepsWhoWasMarked()
+    {
+        mission = new RescueMission(spec, 100f, 100f);
+        mission.Tick(1, true, false, false, spec.scanTime);
+        mission.Tick(-1, false, false, true, 0.02f);
+        Assert.AreEqual(RescuePhase.Completed, mission.Phase);
+        Assert.IsTrue(mission.DroneLost);
+        Assert.AreEqual(1, mission.Count(VictimStatus.Marked));
     }
 
     [Test]

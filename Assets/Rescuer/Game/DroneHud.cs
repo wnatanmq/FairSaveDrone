@@ -41,9 +41,7 @@ namespace Rescuer.Game
 
             DrawRotors(new Vector2(width - 80, 640), condition);
 
-            if (condition.IsDown)
-                Text(new Rect(0, 310, width, 80), "SEM BATERIA\nR / Start para reiniciar", Bad, Large);
-            else if (Cursor.lockState != CursorLockMode.Locked)
+            if (!condition.IsDown && Cursor.lockState != CursorLockMode.Locked)
                 Text(new Rect(24, 20, 900, 70), "Clique para pilotar\n" + Help, Good, Small);
         }
 

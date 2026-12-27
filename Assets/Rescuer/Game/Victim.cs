@@ -11,7 +11,14 @@ namespace Rescuer.Game
         [Range(0f, 1f)] [SerializeField] float knockVolume = 0.9f;
         [SerializeField] float knockRange = 12f;
 
+        [Tooltip("Seconds until the signal is lost. 0 means no limit.")]
+        [SerializeField] float survivalTime;
+
         AudioSource knocks;
+
+        public int Floor { get; private set; }
+        public Severity Severity { get; private set; }
+        public float SurvivalTime => survivalTime;
 
         public Vector3 ScanPoint => scanPoint.position;
 
@@ -33,10 +40,19 @@ namespace Rescuer.Game
             knocks.maxDistance = knockRange;
         }
 
+        /// <param name="knockPitch">Slightly different for each victim, so they can be told apart.</param>
+        public void Configure(int floor, Severity severity, float survivalSeconds, float knockPitch)
+        {
+            Floor = floor;
+            Severity = severity;
+            survivalTime = survivalSeconds;
+            knocks.pitch = knockPitch;
+        }
+
         public void SetCalling(bool calling)
         {
             if (calling && !knocks.isPlaying) knocks.Play();
-            else if (!calling) knocks.Stop();
+            else if (!calling && knocks.isPlaying) knocks.Stop();
         }
     }
 }

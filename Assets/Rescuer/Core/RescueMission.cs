@@ -13,36 +13,100 @@ namespace Rescuer.Core
         public float scanTime = 1.5f;
     }
 
+    /// <summary>Marked: the ground team is on its way and the clock stops. Lost: no signal any more.</summary>
+    public enum VictimStatus { Waiting, Marked, Lost }
+
+    /// <summary>Returning means nobody is left to look for; landing at the base ends the mission.</summary>
     public enum RescuePhase { Searching, Returning, Completed }
 
-    /// <summary>Find the victim, confirm them, get back to base.</summary>
+    /// <summary>
+    /// Mark victims so the ground team can reach them, then land at the base.
+    /// Holding the confirm button on the base ends the mission early.
+    /// </summary>
     public class RescueMission
     {
-        readonly RescueMissionSpec spec;
+        const int None = -1, EndMission = -2;
 
-        public RescueMission(RescueMissionSpec spec) => this.spec = spec;
+        readonly RescueMissionSpec spec;
+        readonly VictimStatus[] status;
+        readonly float[] timeLeft;
+        int holdTarget = None;
+
+        /// <param name="survivalTimes">Seconds each victim can wait; 0 or less means no limit.</param>
+        public RescueMission(RescueMissionSpec spec, params float[] survivalTimes)
+        {
+            this.spec = spec;
+            status = new VictimStatus[survivalTimes.Length];
+            timeLeft = new float[survivalTimes.Length];
+            for (int i = 0; i < timeLeft.Length; i++)
+                timeLeft[i] = survivalTimes[i] > 0f ? survivalTimes[i] : float.PositiveInfinity;
+        }
 
         public RescuePhase Phase { get; private set; }
-        /// <summary>0 to 1. Lost when the victim leaves the view or the button is released.</summary>
-        public float ScanProgress { get; private set; }
-        /// <summary>Seconds flown, frozen once the mission is completed.</summary>
+        public bool DroneLost { get; private set; }
+        /// <summary>0 to 1. Lost when the target leaves the view or the button is released.</summary>
+        public float HoldProgress { get; private set; }
+        /// <summary>Seconds flown, frozen once the mission is over.</summary>
         public float Elapsed { get; private set; }
+        /// <summary>Moment the last victim was lost, or negative infinity.</summary>
+        public float LastLossAt { get; private set; } = float.NegativeInfinity;
 
-        public void Tick(bool canScan, bool confirmHeld, bool atBase, float dt)
+        public int VictimCount => status.Length;
+        public VictimStatus Status(int victim) => status[victim];
+        public float TimeLeft(int victim) => timeLeft[victim];
+
+        public int Count(VictimStatus wanted)
+        {
+            int count = 0;
+            foreach (var s in status) if (s == wanted) count++;
+            return count;
+        }
+
+        /// <param name="scannable">Index of the victim in view and in range, or -1.</param>
+        public void Tick(int scannable, bool confirmHeld, bool atBase, bool droneDown, float dt)
         {
             if (Phase == RescuePhase.Completed) return;
-            Elapsed += dt;
-
-            if (Phase == RescuePhase.Returning)
+            if (droneDown)
             {
-                if (atBase) Phase = RescuePhase.Completed;
+                DroneLost = true;
+                Phase = RescuePhase.Completed;
+                HoldProgress = 0f;
                 return;
             }
 
-            ScanProgress = canScan && confirmHeld ? ScanProgress + dt / MathF.Max(spec.scanTime, 0.01f) : 0f;
-            if (ScanProgress < 1f) return;
-            ScanProgress = 1f;
-            Phase = RescuePhase.Returning;
+            Elapsed += dt;
+            for (int i = 0; i < status.Length; i++)
+            {
+                if (status[i] != VictimStatus.Waiting) continue;
+                timeLeft[i] -= dt;
+                if (timeLeft[i] > 0f) continue;
+                timeLeft[i] = 0f;
+                status[i] = VictimStatus.Lost;
+                LastLossAt = Elapsed;
+            }
+
+            if (Phase == RescuePhase.Searching && Hold(scannable, confirmHeld, atBase, dt))
+            {
+                HoldProgress = 0f;
+                if (holdTarget == EndMission) Phase = RescuePhase.Completed;
+                else status[holdTarget] = VictimStatus.Marked;
+                holdTarget = None;
+            }
+
+            if (Phase == RescuePhase.Searching && Count(VictimStatus.Waiting) == 0) Phase = RescuePhase.Returning;
+            if (Phase == RescuePhase.Returning && atBase) Phase = RescuePhase.Completed;
+        }
+
+        bool Hold(int scannable, bool confirmHeld, bool atBase, float dt)
+        {
+            int target = !confirmHeld ? None
+                : scannable >= 0 && status[scannable] == VictimStatus.Waiting ? scannable
+                : atBase ? EndMission : None;
+            if (target != holdTarget) HoldProgress = 0f;
+            holdTarget = target;
+            if (target == None) return false;
+            HoldProgress = MathF.Min(1f, HoldProgress + dt / MathF.Max(spec.scanTime, 0.01f));
+            return HoldProgress >= 1f;
         }
     }
 }

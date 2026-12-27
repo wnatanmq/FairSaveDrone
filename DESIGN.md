@@ -23,6 +23,8 @@ Legenda: **[Definido]** decidido pelo Bill · **[Proposta]** sugestão a validar
 - [Definido] O usuário existe só no jogo, para dar nome ao save. Save único, sem conta online
 - [Definido] Só dinheiro do jogo; nada é comprado com dinheiro real
 - [Definido] Drone de 4 hélices que pode ter defeito, com som de hélice enroscando ao encostar
+- [Definido] O drone marca a vítima e guia a equipe de solo; não carrega pessoas
+- [Definido] Vítima não salva a tempo: o sinal se perde e o relatório final registra. Tom sóbrio, sem cena forte
 - [Definido] Visual de bodycam apenas ao pilotar o drone (não no mapa)
 
 ## 2. Pilar do jogo [Proposta]
@@ -110,15 +112,19 @@ Uma tarefa por vez. Só avançar depois que o Bill testar.
 - [x] **1. Controle do drone** em uma sala simples
   - Para em até 0,5 s ao soltar o controle (valor inicial, ajustar jogando)
   - Atravessa uma porta sem frustração
-- [ ] **2. Sala com colisão e bateria**
+- [x] **2. Sala com colisão e bateria**
   - Batida leve consome bateria; bateria zerada derruba o drone
   - Cada hélice tem dano próprio: o drone fica mais lento e puxa para o lado danificado
   - Som de hélice enroscando e visual de bodycam
-- [ ] **3. Uma vítima para encontrar**
+- [x] **3. Uma vítima para encontrar**
   - Localizar, confirmar e voltar à base
   - [Definido] A base é o ponto de manutenção: recarrega e conserta o drone pousado nela
   - [Proposta] A vítima bate em um cano e o som indica a direção; confirmar é manter a vítima na mira segurando um botão
 - [ ] **4. Prédio de 3 andares**, com 5 tipos de cômodo e 3 vítimas
+  - Quarto, sala, cozinha, banheiro e escritório; a planta muda com a seed
+  - [Proposta] O painel mostra andar, estado e tempo de cada vítima; o cômodo precisa ser achado
+  - [Proposta] Prazos: crítico 110 s, grave 180 s, estável 270 s. A base recarrega devagar (5% por segundo)
+  - [Proposta] Se a bateria acaba, a missão termina, mas quem já foi marcado é salvo
 - [ ] **5. Réplicas** que mudam as rotas
 - [ ] **6. Decisão:** é divertido? Continuar, ajustar ou parar
 
@@ -148,5 +154,3 @@ Mais tarde, com o gerador pronto: criar um bot que joga centenas de seeds e regi
 - [ ] Plataforma: PC, controle, mobile
 - [ ] Duração de uma missão e de uma run
 - [ ] O que encerra uma run
-- [ ] O que acontece quando uma vítima não é salva, e o tom disso
-- [ ] Como o drone resgata: carrega a pessoa ou guia a equipe de solo
