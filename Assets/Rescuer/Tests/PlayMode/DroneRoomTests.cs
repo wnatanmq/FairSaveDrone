@@ -63,4 +63,35 @@ public class DroneRoomTests
         Assert.That(p.y, Is.InRange(0f, 2.8f));
         Assert.That(p.z, Is.InRange(-5f, 0f));
     }
+
+    [UnityTest]
+    public IEnumerator HittingTheWallCostsBatteryAndScrapesTheSideThatTouched()
+    {
+        float before = drone.Condition.Battery;
+        yield return Fly(new DroneCommand { Right = 1f }, 2f);
+        Assert.Less(drone.Condition.Battery, before - 3f);
+        Assert.Less(drone.Condition.Rotor(1), 1f);
+        Assert.Less(drone.Condition.Rotor(3), 1f);
+        Assert.AreEqual(1f, drone.Condition.Rotor(0), 0.0001f);
+        Assert.Greater(drone.Scraping, 0.9f);
+        Assert.Greater(drone.GetComponent<DroneAudio>().ScrapeVolume, 0.3f);
+
+        yield return Fly(new DroneCommand { Right = -1f }, 0.5f);
+        Assert.AreEqual(0f, drone.Scraping);
+        Assert.Less(drone.GetComponent<DroneAudio>().ScrapeVolume, 0.05f);
+    }
+
+    [UnityTest]
+    public IEnumerator EmptyBatteryDropsTheDroneAndRespawnRestoresIt()
+    {
+        drone.Condition.Tick(1f, 10000f);
+        yield return Fly(new DroneCommand { Up = 1f }, 1.5f);
+        Assert.Less(drone.transform.position.y, 0.3f);
+        Assert.Less(drone.Velocity.magnitude, 0.05f);
+
+        drone.Respawn();
+        yield return Fly(default, 0.5f);
+        Assert.AreEqual(1.3f, drone.transform.position.y, 0.01f);
+        Assert.Greater(drone.Condition.Battery, 99f);
+    }
 }

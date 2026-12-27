@@ -8,10 +8,6 @@ namespace Rescuer.Game
     [RequireComponent(typeof(DroneController))]
     public class DronePlayerInput : MonoBehaviour
     {
-        const string Help =
-            "WASD mover   Mouse olhar   Espaço / Shift subir / descer   R reiniciar   Esc soltar mouse\n" +
-            "Controle: analógicos mover / olhar   RT / LT subir / descer   Start reiniciar";
-
         DroneController drone;
 
         void Awake() => drone = GetComponent<DroneController>();
@@ -68,11 +64,5 @@ namespace Rescuer.Game
         }
 
         static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);
-
-        void OnGUI()
-        {
-            string text = Cursor.lockState == CursorLockMode.Locked ? Help : "Clique para pilotar\n" + Help;
-            GUI.Box(new Rect(12, 8, 580, 58), text);
-        }
     }
 }

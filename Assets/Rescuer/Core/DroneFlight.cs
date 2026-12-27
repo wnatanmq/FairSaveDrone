@@ -31,16 +31,20 @@ namespace Rescuer.Core
     /// </summary>
     public static class DroneFlight
     {
-        public static Vector3 Step(DroneFlightSpec spec, Vector3 velocity, DroneCommand command, float yawRadians, float dt)
+        /// <param name="speedFactor">1 for a healthy drone, less when rotors are damaged or snagged.</param>
+        /// <param name="pull">Unwanted drift from damaged rotors, m/s, as (right, forward) of the drone.</param>
+        public static Vector3 Step(DroneFlightSpec spec, Vector3 velocity, DroneCommand command, float yawRadians, float dt,
+            float speedFactor = 1f, Vector2 pull = default)
         {
             var stick = new Vector2(command.Right, command.Forward);
             if (stick.LengthSquared() > 1f) stick = Vector2.Normalize(stick);
 
+            stick = stick * (spec.maxSpeed * speedFactor) + pull;
             float sin = MathF.Sin(yawRadians), cos = MathF.Cos(yawRadians);
-            var target = new Vector2(stick.X * cos + stick.Y * sin, stick.Y * cos - stick.X * sin) * spec.maxSpeed;
+            var target = new Vector2(stick.X * cos + stick.Y * sin, stick.Y * cos - stick.X * sin);
             var horizontal = Approach(new Vector2(velocity.X, velocity.Z), target, spec.maxSpeed, spec, dt);
 
-            float climb = Math.Clamp(command.Up, -1f, 1f) * spec.maxVerticalSpeed;
+            float climb = Math.Clamp(command.Up, -1f, 1f) * spec.maxVerticalSpeed * speedFactor;
             var vertical = Approach(new Vector2(velocity.Y, 0f), new Vector2(climb, 0f), spec.maxVerticalSpeed, spec, dt);
 
             return new Vector3(horizontal.X, vertical.X, horizontal.Y);

@@ -18,6 +18,12 @@ Legenda: **[Definido]** decidido pelo Bill · **[Proposta]** sugestão a validar
 - [Definido] Mapa como centro do jogo: lugares piscam ("pingam") no mapa, o jogador escolhe um e faz as missões dele
 - [Definido] Lugares do mapa são compráveis, com dinheiro virtual do jogo
 - [Definido] Tudo é operado por acesso remoto: o jogador cria um usuário, interage na tela e progride por ela, com conta salário etc.
+- [Definido] Comprar um lugar libera as missões da região e serve de base, com mais alcance de sinal e bateria
+- [Definido] Quando a run acaba, a conta e os lugares continuam. O drone não some: dá para trazê-lo de volta ou levá-lo a um ponto de manutenção
+- [Definido] O usuário existe só no jogo, para dar nome ao save. Save único, sem conta online
+- [Definido] Só dinheiro do jogo; nada é comprado com dinheiro real
+- [Definido] Drone de 4 hélices que pode ter defeito, com som de hélice enroscando ao encostar
+- [Definido] Visual de bodycam apenas ao pilotar o drone (não no mapa)
 
 ## 2. Pilar do jogo [Proposta]
 
@@ -64,10 +70,8 @@ Regras:
 
 ### Mapa e central remota
 O que está definido fica na seção 1. Em aberto:
-- [TODO] O que a compra de um lugar dá (acesso a missões, base, renda, alcance)
 - [TODO] Como o salário é ganho e no que mais se gasta
-- [TODO] O que da conta e dos lugares continua entre as runs do roguelike
-- [TODO] Se o usuário é só do jogo (salvo no computador) ou uma conta online de verdade
+- [TODO] Quanto custa e quanto demora a manutenção, e o que acontece com as peças danificadas
 
 ## 4. Técnica [Proposta]
 
@@ -103,13 +107,16 @@ Preparação permitida agora: manter os atributos do drone (bateria, velocidade,
 
 Uma tarefa por vez. Só avançar depois que o Bill testar.
 
-- [ ] **1. Controle do drone** em uma sala simples
+- [x] **1. Controle do drone** em uma sala simples
   - Para em até 0,5 s ao soltar o controle (valor inicial, ajustar jogando)
   - Atravessa uma porta sem frustração
 - [ ] **2. Sala com colisão e bateria**
   - Batida leve consome bateria; bateria zerada derruba o drone
+  - Cada hélice tem dano próprio: o drone fica mais lento e puxa para o lado danificado
+  - Som de hélice enroscando e visual de bodycam
 - [ ] **3. Uma vítima para encontrar**
   - Localizar, confirmar e voltar à base
+  - [Proposta] A base recarrega e conserta o drone (ponto de manutenção)
 - [ ] **4. Prédio de 3 andares**, com 5 tipos de cômodo e 3 vítimas
 - [ ] **5. Réplicas** que mudam as rotas
 - [ ] **6. Decisão:** é divertido? Continuar, ajustar ou parar
