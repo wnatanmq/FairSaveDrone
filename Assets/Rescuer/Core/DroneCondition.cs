@@ -59,7 +59,14 @@ namespace Rescuer.Core
         readonly DroneConditionSpec spec;
         readonly float[] rotors = { 1f, 1f, 1f, 1f };
 
-        public DroneCondition(DroneConditionSpec spec) => this.spec = spec;
+        readonly float drainScale;
+
+        /// <param name="drainScale">Below 1 the battery lasts longer.</param>
+        public DroneCondition(DroneConditionSpec spec, float drainScale = 1f)
+        {
+            this.spec = spec;
+            this.drainScale = drainScale;
+        }
 
         /// <summary>Remaining battery, 0 to 100.</summary>
         public float Battery { get; private set; } = 100f;
@@ -125,7 +132,7 @@ namespace Rescuer.Core
             return needed;
         }
 
-        void Drain(float amount) => Battery = MathF.Max(0f, Battery - amount);
+        void Drain(float amount) => Battery = MathF.Max(0f, Battery - amount * drainScale);
 
         void Damage(Vector4 amount)
         {

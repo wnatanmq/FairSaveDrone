@@ -29,6 +29,8 @@ namespace Rescuer.Game
 
         /// <summary>How hard a propeller is rubbing right now, 0 to 1.</summary>
         public float Scraping { get; private set; }
+        /// <summary>Battery use multiplier. Set it before the drone wakes up.</summary>
+        public float DrainScale { get; set; } = 1f;
         /// <summary>Extra camera shake in degrees, set by the environment.</summary>
         public float ExternalShake { get; set; }
         /// <summary>Raised on a hit that cost something, with its speed in m/s.</summary>
@@ -42,7 +44,7 @@ namespace Rescuer.Game
             flyingMaterial = hull.sharedMaterial;
             spawnPosition = body.position;
             spawnYaw = yaw = gimbal.eulerAngles.y;
-            Condition = new DroneCondition(config.condition);
+            Condition = new DroneCondition(config.condition, DrainScale);
         }
 
         public void Look(float yawDegrees, float pitchDegrees)
@@ -56,7 +58,7 @@ namespace Rescuer.Game
         public void Respawn()
         {
             Command = default;
-            Condition = new DroneCondition(config.condition);
+            Condition = new DroneCondition(config.condition, DrainScale);
             body.useGravity = false;
             hull.sharedMaterial = flyingMaterial;
             body.linearVelocity = Vector3.zero;

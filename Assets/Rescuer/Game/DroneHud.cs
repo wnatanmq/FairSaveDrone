@@ -10,8 +10,8 @@ namespace Rescuer.Game
     public class DroneHud : MonoBehaviour
     {
         const string Help =
-            "WASD mover   Mouse olhar   Espaço / Shift subir / descer   F confirmar   R reiniciar   Esc soltar mouse\n" +
-            "Controle: analógicos mover / olhar   RT / LT subir / descer   X confirmar   Start reiniciar";
+            "WASD mover   Mouse olhar   Espaço / Shift subir / descer   F confirmar   Esc soltar mouse\n" +
+            "Controle: analógicos mover / olhar   RT / LT subir / descer   X confirmar";
 
         DroneController drone;
         float recordingStart;

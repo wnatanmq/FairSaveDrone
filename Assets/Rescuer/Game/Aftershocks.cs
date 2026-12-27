@@ -25,6 +25,8 @@ namespace Rescuer.Game
         ParticleSystem dust;
 
         public AftershockClock Clock { get; private set; }
+        /// <summary>Set before the scene starts to change the rhythm.</summary>
+        public AftershockSpec Spec { set => spec = value; }
 
         void Start()
         {

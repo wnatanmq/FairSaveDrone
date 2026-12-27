@@ -2,7 +2,7 @@
 
 Roguelike em que o jogador pilota um drone de resgate, pela câmera dele, em cidades atingidas por terremotos e outros desastres naturais.
 
-**Fase atual:** protótipo. Pergunta a responder: *voar dentro de um prédio destruído e escolher quem salvar é divertido?*
+**Fase atual:** mapa e carreira (seção 6). O protótipo respondeu que voar dentro de um prédio destruído e escolher quem salvar é divertido: o Bill jogou, gostou e decidiu continuar.
 
 Legenda: **[Definido]** decidido pelo Bill · **[Proposta]** sugestão a validar · **[TODO]** ainda não definido
 
@@ -72,7 +72,13 @@ Regras:
 
 ### Mapa e central remota
 O que está definido fica na seção 1. Em aberto:
-- [TODO] Como o salário é ganho e no que mais se gasta
+- [Proposta] Cada missão é um plantão: salário de R$ 400 mais R$ 150 por vítima localizada, vezes o risco do lugar (1 a 3). Sem nenhuma vítima localizada, não há pagamento
+- [Proposta] Perder o drone custa R$ 350 de recuperação; a conta nunca fica negativa
+- [Proposta] Cada base vizinha faz a bateria durar 10% mais na missão
+- [Proposta] O risco do lugar encurta os prazos e deixa as réplicas mais fortes
+- [Proposta] Visual do mapa: a cidade à noite, sem luz depois do terremoto. Lugar com base fica aceso; chamado pulsa no chão
+- [TODO] Alcance de sinal: ainda não existe no jogo; quando existir, as bases vizinhas também o aumentam
+- [TODO] No que mais se gasta, além de lugares e recuperação do drone
 - [TODO] Quanto custa e quanto demora a manutenção, e o que acontece com as peças danificadas
 
 ## 4. Técnica [Proposta]
@@ -125,13 +131,17 @@ Uma tarefa por vez. Só avançar depois que o Bill testar.
   - [Proposta] O painel mostra andar, estado e tempo de cada vítima; o cômodo precisa ser achado
   - [Proposta] Prazos: crítico 110 s, grave 180 s, estável 270 s. A base recarrega devagar (5% por segundo)
   - [Proposta] Se a bateria acaba, a missão termina, mas quem já foi marcado é salvo
-- [ ] **5. Réplicas** que mudam as rotas
+- [x] **5. Réplicas** que mudam as rotas
   - [Proposta] A primeira vem entre 40 e 55 s; as outras, a cada 45 a 65 s, com 3 s de aviso
   - [Proposta] Cada uma abre até 2 passagens e fecha até 4; o som do desabamento indica onde
   - Nenhum cômodo fica sem caminho, e nada desaba em cima do drone
-- [ ] **6. Decisão:** é divertido? Continuar, ajustar ou parar
+- [x] **6. Decisão:** é divertido? Continuar, ajustar ou parar. **Resposta: continuar**
 
-**Fora do protótipo:** árvore de habilidades, cidade completa, outros desastres, meta-progressão, mapa com compra de lugares e conta do usuário, arte final.
+### Fase 2: mapa e carreira
+
+- [ ] **7. Central remota:** criar o operador, ver o mapa, atender chamados, receber salário e comprar lugares, com save único
+
+**Ainda fora:** árvore de habilidades, cidade explorável, outros desastres, arte final.
 
 ## 7. Como o agente deve trabalhar
 

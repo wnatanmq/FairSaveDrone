@@ -59,7 +59,7 @@ namespace Rescuer.Game
             }
 
             drone.Command = command;
-            if (respawn) drone.Respawn();
+            if (respawn && CareerSession.Mission == null) drone.Respawn(); // A shift counts: no second try.
         }
 
         static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);

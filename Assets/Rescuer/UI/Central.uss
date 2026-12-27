@@ -1,0 +1,45 @@
+/* The city is the screen. Text sits on it; only what must be pressed gets a solid ground. */
+.root { flex-grow: 1; color: rgb(214, 226, 224); font-size: 17px; }
+.text { white-space: normal; margin: 0 0 6px 0; padding: 0; color: rgb(172, 190, 188); }
+
+.signin { position: absolute; left: 72px; bottom: 72px; width: 560px; }
+.headline { font-size: 58px; margin: 0 0 10px 0; padding: 0; white-space: normal; }
+.name { margin: 14px 0 12px 0; flex-direction: column; }
+.name > .unity-label { color: rgb(172, 190, 188); margin: 0 0 4px 0; padding: 0; }
+.name > .unity-text-field__input {
+    height: 46px; font-size: 24px; padding: 0 12px; color: rgb(240, 246, 244);
+    --unity-cursor-color: rgb(255, 173, 82); background-color: rgb(9, 16, 17); border-width: 0 0 2px 0; border-color: rgb(255, 173, 82); border-radius: 0;
+}
+
+.action {
+    height: 46px; margin: 6px 0; padding: 0 18px; font-size: 20px; border-width: 0; border-radius: 0;
+    background-color: rgb(255, 173, 82); color: rgb(20, 16, 10); -unity-text-align: middle-center;
+}
+.action:hover { background-color: rgb(255, 201, 138); }
+.action:active { background-color: rgb(222, 140, 50); }
+.action:focus { border-width: 2px; border-color: rgb(255, 255, 255); }
+.action:disabled { background-color: rgb(52, 62, 62); color: rgb(150, 164, 162); opacity: 1; }
+.quiet { background-color: rgba(0, 0, 0, 0); border-width: 0; color: rgb(172, 190, 188); font-size: 17px; margin: 4px 0; padding: 6px 0; -unity-text-align: middle-left; }
+.quiet:hover { color: rgb(255, 255, 255); }
+
+.place {
+    position: absolute; translate: -50% 0; margin: 0; padding: 4px 10px; border-width: 0; border-radius: 0;
+    background-color: rgba(0, 0, 0, 0); align-items: center; color: rgb(142, 160, 160);
+}
+.place:hover, .place:focus { background-color: rgba(5, 10, 11, 0.8); }
+.place-name { font-size: 19px; margin: 0; padding: 0; text-shadow: 0 1px 3px rgb(0, 0, 0); }
+.place-state { font-size: 15px; margin: 0; padding: 0; text-shadow: 0 1px 3px rgb(0, 0, 0); }
+.place.owned { color: rgb(255, 214, 160); }
+.place.calling .place-name { font-size: 25px; color: rgb(255, 255, 255); }
+.place.calling .place-state { color: rgb(255, 132, 112); font-size: 17px; }
+.place.selected { background-color: rgba(5, 10, 11, 0.9); }
+
+.details { position: absolute; width: 330px; padding: 16px 20px; background-color: rgb(8, 14, 16); }
+.details-name { font-size: 32px; margin: 0 0 6px 0; padding: 0; white-space: normal; }
+
+.account { position: absolute; left: 32px; top: 24px; width: 330px; }
+.balance { font-size: 58px; margin: -6px 0 4px 0; padding: 0; color: rgb(240, 246, 244); }
+.ledger { flex-direction: row; justify-content: space-between; }
+.ledger-text { margin: 0; padding: 0; font-size: 15px; color: rgb(172, 190, 188); }
+.ledger-amount { margin: 0; padding: 0; font-size: 15px; color: rgb(255, 214, 160); }
+.ledger-amount.debit { color: rgb(172, 190, 188); }

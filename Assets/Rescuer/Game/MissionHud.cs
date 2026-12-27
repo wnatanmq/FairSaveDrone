@@ -11,8 +11,13 @@ namespace Rescuer.Game
     public class MissionHud : MonoBehaviour
     {
         RescueMissionController controller;
+        CareerMission career;
 
-        void Awake() => controller = GetComponent<RescueMissionController>();
+        void Awake()
+        {
+            controller = GetComponent<RescueMissionController>();
+            career = GetComponent<CareerMission>();
+        }
 
         void OnGUI()
         {
@@ -78,14 +83,23 @@ namespace Rescuer.Game
             {
                 for (int i = 0; i < total; i++)
                     report.AppendLine($"{controller.Victims[i].Floor + 1}º andar: {StatusName(mission.Status(i))}");
-                report.AppendLine($"Prédio nº {controller.Building.Plan.Seed}");
-                report.Append("\nR / Start: mesmo prédio     N / Select: outro prédio");
+                if (career != null && career.Active) AppendPayslip(report, career.Payslip);
+                else report.Append($"Prédio nº {controller.Building.Plan.Seed}\n\nR / Start: mesmo prédio     N / Select: outro prédio");
             }
             else report.Append("\nR / Start: jogar de novo");
 
             Fill(new Rect(width / 2f - 330, 220, 660, 270), new Color(0f, 0f, 0f, 0.65f));
             Text(new Rect(0, 236, width, 40), title, mission.DroneLost ? Bad : Good, Large);
             Text(new Rect(0, 280, width, 200), report.ToString(), Good, Centered);
+        }
+
+        static void AppendPayslip(StringBuilder report, Payslip slip)
+        {
+            if (slip == null) return;
+            if (slip.Salary == 0) report.Append("\nNinguém localizado: plantão sem pagamento");
+            else report.Append($"\nSalário {Money.Format(slip.Salary)}   Vítimas {Money.Format(slip.VictimBonus)}");
+            if (slip.DroneRecovery > 0) report.Append($"   Recuperar drone {Money.Format(-slip.DroneRecovery)}");
+            report.Append("\n\nEnter / A: voltar à central");
         }
 
         void DrawScan(float x, float progress)

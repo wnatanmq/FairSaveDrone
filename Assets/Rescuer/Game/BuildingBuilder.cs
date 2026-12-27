@@ -137,9 +137,20 @@ namespace Rescuer.Game
             pile.position = end;
         }
 
+        float survivalScale = 1f;
+        bool configured;
+
+        /// <summary>Chooses the building from outside. Call it before this component wakes up.</summary>
+        public void Configure(int newSeed, float newSurvivalScale)
+        {
+            seed = newSeed;
+            survivalScale = newSurvivalScale;
+            configured = true;
+        }
+
         void Awake()
         {
-            if (NextSeed.HasValue) seed = NextSeed.Value;
+            if (NextSeed.HasValue && !configured) seed = NextSeed.Value;
             Plan = new BuildingPlan(seed);
             random = new System.Random(seed);
 
@@ -170,6 +181,7 @@ namespace Rescuer.Game
 
         void Update()
         {
+            if (configured) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             if ((keyboard == null || !keyboard.nKey.wasPressedThisFrame) && (pad == null || !pad.selectButton.wasPressedThisFrame)) return;
@@ -196,7 +208,12 @@ namespace Rescuer.Game
                 Box("Slab", low + new Vector3(-h, 0, -h), c + new Vector3(h, 0, h), color, group.transform);
                 return;
             }
-            if (Plan.Rooms[room] == RoomType.Stairwell) return;
+            if (Plan.Rooms[room] == RoomType.Stairwell)
+            {
+                // No slab here, so the front wall needs a beam to close the gap between floors.
+                Box("Beam", low + new Vector3(-h, 0, -h - Wall / 2f), c + new Vector3(h, 0, -h + Wall / 2f), Plaster, group.transform);
+                return;
+            }
 
             Box("Slab", low + new Vector3(-h, 0, -h), c + new Vector3(h, 0, -k), color, group.transform);
             Box("Slab", low + new Vector3(-h, 0, k), c + new Vector3(h, 0, h), color, group.transform);
@@ -315,7 +332,7 @@ namespace Rescuer.Game
                 Vector3 at = CornerPosition(placement.Room, placement.Corner) + new Vector3(sx * 0.4f, 0f, sz * 0.2f);
                 var victim = Instantiate(victimPrefab, at, Quaternion.LookRotation(new Vector3(0f, 0f, sz)), transform);
                 victim.Configure(BuildingPlan.FloorOf(placement.Room), placement.Severity,
-                    survivalTimes[(int)placement.Severity], 0.85f + 0.18f * victims.Count);
+                    survivalTimes[(int)placement.Severity] * survivalScale, 0.85f + 0.18f * victims.Count);
                 victims.Add(victim);
             }
             return victims;
